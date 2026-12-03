@@ -3,130 +3,89 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Світ Іграшок — інтернет-магазин дитячих іграшок та подарунків</title>
+  <title>Світ Іграшок — інтернет-магазин дитячих іграшок</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://jsdelivr.net"></script>
   <style>
     .hidden { display: none !important; }
-    .cat-wrap { position: relative; }
-    .cat-dropdown {
-      position: absolute; top: 115%; left: 0; z-index: 120;
-      background: #fff; border: 2px solid #f5e6cf; border-radius: 20px;
-      min-width: 240px; max-height: 420px; overflow-y: auto;
-      box-shadow: 0 14px 32px rgba(45, 38, 56, 0.14); padding: 8px;
-    }
-    .cat-dropdown a {
-      display: block; padding: 10px 14px; color: #2d2638; border-radius: 12px;
-      text-decoration: none; font-size: 14px; font-weight: 700; transition: all .15s;
-    }
-    .cat-dropdown a:hover { background: #fff4ec; color: #ff6b4a; }
-    .nav-row { overflow: visible !important; flex-wrap: wrap; }
-    .pagination { display: flex; justify-content: center; gap: 8px; margin-bottom: 40px; flex-wrap: wrap; }
-    .page-btn {
-      padding: 8px 15px; border: 2px solid #f2e2ca; background: #fff;
-      border-radius: 50px; cursor: pointer; font-weight: 800; color: #2d2638; transition: all .15s;
-    }
-    .page-btn:hover { border-color: #ff6b4a; color: #ff6b4a; }
-    .page-btn.active { background: #ff6b4a; color: #fff; border-color: #ff6b4a; }
-    .np-suggestions {
-      position: absolute; top: 100%; left: 0; right: 0; background: #fff;
-      border: 2px solid #f2e2ca; border-radius: 16px; max-height: 220px;
-      overflow-y: auto; z-index: 90; box-shadow: 0 10px 24px rgba(0,0,0,0.12);
-    }
-    .np-item { padding: 10px 14px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #fdf3e6; }
-    .np-item:hover { background: #fff4ec; color: #ff6b4a; }
-    .toast-msg {
-      position: fixed; bottom: 24px; right: 24px; z-index: 9999;
-      background: #06b685; color: #fff; padding: 14px 22px;
-      border-radius: 50px; font-size: 14px; font-weight: 800;
-      box-shadow: 0 10px 28px rgba(0,0,0,0.2);
-      opacity: 0; transform: translateY(15px); pointer-events: none;
-      transition: all 0.25s ease;
-    }
+    .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 28px; flex-wrap: wrap; }
+    .page-btn { padding: 8px 14px; border: 2px solid #ebeff7; background: #fff; border-radius: 12px; cursor: pointer; font-weight: 800; }
+    .page-btn.active { background: #6c5ce7; color: #fff; border-color: #6c5ce7; }
+    .np-suggestions { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 2px solid #ebeff7; border-radius: 14px; max-height: 220px; overflow-y: auto; z-index: 90; box-shadow: 0 10px 24px rgba(0,0,0,0.12); }
+    .np-item { padding: 10px 14px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #f1f4fa; }
+    .np-item:hover { background: #f1efff; color: #6c5ce7; }
+    .toast-msg { position: fixed; bottom: 24px; right: 24px; z-index: 9999; background: #00b894; color: #fff; padding: 14px 22px; border-radius: 14px; font-size: 14px; font-weight: 800; opacity: 0; transform: translateY(15px); pointer-events: none; transition: all 0.25s ease; }
     .toast-msg.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
 
-  <!-- Верхня панель -->
-  <div class="top-bar">
-    <div class="container">
-      <div class="top-links">
-        <a onclick="openCatalog('all')">Головна</a>
-        <a onclick="openCheckout()">Доставка і оплата</a>
-        <a href="https://prom.ua" target="_blank" rel="noopener">Наш магазин на Prom.ua</a>
-      </div>
-      <div>Графік роботи: Пн–Нд 09:00 – 20:00</div>
-    </div>
-  </div>
-
-  <!-- Основна шапка -->
   <header class="main-header">
     <div class="container header-row">
       <a class="logo" onclick="openCatalog('all')" style="cursor:pointer;">
-        🧸 СВІТ ІГРАШОК
-        <span>KIDS &amp; TOYS MARKET</span>
+        <span class="logo-badge">🧸</span>
+        <div>Світ Іграшок<small>Kids &amp; Toys Store</small></div>
       </a>
 
       <div class="search-box">
-        <input type="text" id="searchInput" placeholder="Пошук іграшки (наприклад: ведмедик, конструктор)..." onkeyup="if(event.key==='Enter') doSearch()">
-        <button onclick="doSearch()">Знайти</button>
+        <input type="text" id="searchInput" placeholder="Знайти іграшку (ведмедик, конструктор, авто)..." onkeyup="if(event.key==='Enter') doSearch()">
+        <button onclick="doSearch()">Пошук</button>
       </div>
 
       <div class="header-contacts">
         <a href="tel:+380959744616" class="header-phone">+38 (095) 974-46-16</a>
-        <span class="header-sub">Допоможемо обрати ідеальний подарунок</span>
+        <span class="header-sub">Пн–Нд 09:00 – 20:00</span>
       </div>
 
       <div class="cart-widget" onclick="openCheckout()">
-        <div style="font-size:26px;">🛍️</div>
+        <div style="font-size:24px;">🛒</div>
         <div>
           <strong id="headerCartTotal">0 грн.</strong>
-          <span>Оформити замовлення (<b id="headerCartCount">0</b>)</span>
+          <span>Кошик (<b id="headerCartCount">0</b>)</span>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Смуга навігації -->
-  <nav class="nav-bar">
-    <div class="container nav-row">
-      <div class="cat-wrap">
-        <button class="cat-menu-btn" onclick="toggleCatMenu(event)">☰ Усі категорії</button>
-        <div id="catDropdown" class="cat-dropdown hidden"></div>
-      </div>
-      <button class="nav-item active" id="navHome" onclick="openCatalog('all')">Усі іграшки</button>
-      <button class="nav-item" id="navConstr" onclick="openCatalog('Конструктори')">Конструктори</button>
-      <button class="nav-item" id="navPlush" onclick="openCatalog('М\'які іграшки')">М'які іграшки</button>
-      <button class="nav-item" id="navDev" onclick="openCatalog('Розвиваючі іграшки')">Розвиваючі</button>
-      <button class="nav-item" id="navCheckout" onclick="openCheckout()">Оформлення замовлення</button>
-    </div>
-  </nav>
-
-  <!-- СТОРІНКА КАТАЛОГУ -->
   <main class="container" id="catalogPage">
-    <div class="promo-banner">
-      <div class="promo-content">
-        <h1>Яскраві іграшки для щасливого дитинства!</h1>
-        <p>Великий вибір конструкторів, м'яких плюшевих друзів, настільних ігор та розвиваючих наборів з доставкою по всій Україні.</p>
-        <div class="promo-badges">
-          <span>🎁 Безпечні матеріали</span>
-          <span>🚀 Відправка в день замовлення</span>
-          <span>⭐ Приємні ціни без переплат</span>
+    <div class="hero-toys">
+      <div class="hero-text">
+        <span class="hero-pill">🚀 Відправка по всій Україні в день замовлення</span>
+        <h1>Даруйте дітям яскраві емоції щодня!</h1>
+        <p>Конструктори, м'які плюшеві друзі, розвиваючі набори та настільні ігри за чесними цінами.</p>
+      </div>
+      <div class="hero-cards">
+        <div class="toy-tile"><div>🧸</div>Плюшеві</div>
+        <div class="toy-tile"><div>🧩</div>Конструктори</div>
+        <div class="toy-tile"><div>🚗</div>Транспорт</div>
+        <div class="toy-tile"><div>🎲</div>Настільні</div>
+      </div>
+    </div>
+
+    <div class="cat-pills-row">
+      <button class="cat-pill active" id="navHome" onclick="openCatalog('all')">✨ Усі іграшки</button>
+      <button class="cat-pill" id="navConstr" onclick="openCatalog('Конструктори')">🧩 Конструктори</button>
+      <button class="cat-pill" id="navPlush" onclick="openCatalog('М\'які іграшки')">🧸 М'які іграшки</button>
+      <button class="cat-pill" id="navDev" onclick="openCatalog('Розвиваючі іграшки')">🎨 Розвиваючі</button>
+      <button class="cat-pill" onclick="openCatalog('Настільні ігри')">🎲 Настільні ігри</button>
+      <button class="cat-pill" onclick="openCatalog('Транспорт та фігурки')">🚗 Транспорт</button>
+    </div>
+
+    <div class="shop-layout">
+      <aside class="sidebar-box">
+        <h3>Категорії каталогу</h3>
+        <div id="catDropdown"></div>
+      </aside>
+
+      <div>
+        <div class="section-head">
+          <h2 id="catalogTitle">Усі іграшки каталогу</h2>
+          <span id="catalogCountInfo" style="color:#7b849b; font-size:14px; font-weight:700;">Завантаження...</span>
         </div>
-      </div>
-      <div class="promo-photo-wrap">
-        <img class="promo-photo" src="https://unsplash.com" alt="Яскраві дитячі іграшки">
+        <div id="productsGrid" class="catalog-grid">Завантаження іграшок...</div>
+        <div id="pagination" class="pagination"></div>
       </div>
     </div>
-
-    <div class="section-head">
-      <h2 id="catalogTitle">Усі іграшки каталогу</h2>
-      <span id="catalogCountInfo" style="color:#7c728a; font-size:14px; font-weight:700;">Завантаження...</span>
-    </div>
-
-    <div id="productsGrid" class="catalog-grid">Завантаження іграшок з бази...</div>
-    <div id="pagination" class="pagination"></div>
   </main>
   <!-- ОФОРМЛЕННЯ ЗАМОВЛЕННЯ -->
   <section class="container checkout-page" id="checkoutPage">
