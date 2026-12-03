@@ -212,8 +212,7 @@
       document.getElementById('checkoutPage').style.display = 'none';
       document.querySelectorAll('.cat-pill, .side-cat-btn').forEach(b => {
         b.classList.remove('active');
-        if ((cat === 'all' && b.textContent.includes('Усі')) || b.textContent.includes(cat)) {
-          b.classList.add('active');
+       if ((cat === 'all' && b.textContent.includes('Усі')) || b.textContent.includes(cat.split(' ')[0]))
         }
       });
 
