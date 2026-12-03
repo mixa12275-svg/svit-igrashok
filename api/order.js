@@ -29,7 +29,7 @@ export default async function handler(req, res) {
                  `🎁 Іграшки:\n${itemsText}\n\n` +
                  `💰 Разом до сплати: ${data.total || 0} грн`;
 
-    const url = 'https://telegram.org' + BOT_TOKEN + '/sendMessage';
+            const url = 'https://api.' + 'telegram.org/bot' + BOT_TOKEN + '/sendMessage';
 
     for (const chatId of CHAT_IDS) {
       await fetch(url, {
