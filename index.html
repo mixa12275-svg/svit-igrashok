@@ -211,12 +211,11 @@
     function openCatalog(cat) {
       document.getElementById('catalogPage').style.display = 'block';
       document.getElementById('checkoutPage').style.display = 'none';
-      const firstWord = cat === 'all' ? 'Усі' : cat.split(' ')[0];
-      document.querySelectorAll('.cat-pill, .side-cat-btn').forEach(b => {
-        b.classList.remove('active');
-        if (b.textContent.includes(firstWord)) b.classList.add('active');
-      });
-
+         const firstWord = cat === 'all' ? 'Усі' : cat.split(' ')[0];
+   document.querySelectorAll('.cat-pill, .side-cat-btn').forEach(b => {
+     b.classList.remove('active');
+     if (b.textContent.includes(firstWord)) b.classList.add('active');
+   });
       currentPage = 1;
       const titleEl = document.getElementById('catalogTitle');
       if (cat === 'all') {
