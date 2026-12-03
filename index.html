@@ -1,1 +1,596 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Світ Іграшок — інтернет-магазин дитячих іграшок та подарунків</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    .hidden { display: none !important; }
+    .cat-wrap { position: relative; }
+    .cat-dropdown {
+      position: absolute; top: 115%; left: 0; z-index: 120;
+      background: #fff; border: 2px solid #f5e6cf; border-radius: 20px;
+      min-width: 240px; max-height: 420px; overflow-y: auto;
+      box-shadow: 0 14px 32px rgba(45, 38, 56, 0.14); padding: 8px;
+    }
+    .cat-dropdown a {
+      display: block; padding: 10px 14px; color: #2d2638; border-radius: 12px;
+      text-decoration: none; font-size: 14px; font-weight: 700; transition: all .15s;
+    }
+    .cat-dropdown a:hover { background: #fff4ec; color: #ff6b4a; }
+    .nav-row { overflow: visible !important; flex-wrap: wrap; }
+    .pagination { display: flex; justify-content: center; gap: 8px; margin-bottom: 40px; flex-wrap: wrap; }
+    .page-btn {
+      padding: 8px 15px; border: 2px solid #f2e2ca; background: #fff;
+      border-radius: 50px; cursor: pointer; font-weight: 800; color: #2d2638; transition: all .15s;
+    }
+    .page-btn:hover { border-color: #ff6b4a; color: #ff6b4a; }
+    .page-btn.active { background: #ff6b4a; color: #fff; border-color: #ff6b4a; }
+    .np-suggestions {
+      position: absolute; top: 100%; left: 0; right: 0; background: #fff;
+      border: 2px solid #f2e2ca; border-radius: 16px; max-height: 220px;
+      overflow-y: auto; z-index: 90; box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+    }
+    .np-item { padding: 10px 14px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #fdf3e6; }
+    .np-item:hover { background: #fff4ec; color: #ff6b4a; }
+    .toast-msg {
+      position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+      background: #06b685; color: #fff; padding: 14px 22px;
+      border-radius: 50px; font-size: 14px; font-weight: 800;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.2);
+      opacity: 0; transform: translateY(15px); pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    .toast-msg.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
 
+  <!-- Верхня панель -->
+  <div class="top-bar">
+    <div class="container">
+      <div class="top-links">
+        <a onclick="openCatalog('all')">Головна</a>
+        <a onclick="openCheckout()">Доставка і оплата</a>
+        <a href="https://prom.ua" target="_blank" rel="noopener">Наш магазин на Prom.ua</a>
+      </div>
+      <div>Графік роботи: Пн–Нд 09:00 – 20:00</div>
+    </div>
+  </div>
+
+  <!-- Основна шапка -->
+  <header class="main-header">
+    <div class="container header-row">
+      <a class="logo" onclick="openCatalog('all')" style="cursor:pointer;">
+        🧸 СВІТ ІГРАШОК
+        <span>KIDS &amp; TOYS MARKET</span>
+      </a>
+
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Пошук іграшки (наприклад: ведмедик, конструктор)..." onkeyup="if(event.key==='Enter') doSearch()">
+        <button onclick="doSearch()">Знайти</button>
+      </div>
+
+      <div class="header-contacts">
+        <a href="tel:+380959744616" class="header-phone">+38 (095) 974-46-16</a>
+        <span class="header-sub">Допоможемо обрати ідеальний подарунок</span>
+      </div>
+
+      <div class="cart-widget" onclick="openCheckout()">
+        <div style="font-size:26px;">🛍️</div>
+        <div>
+          <strong id="headerCartTotal">0 грн.</strong>
+          <span>Оформити замовлення (<b id="headerCartCount">0</b>)</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Смуга навігації -->
+  <nav class="nav-bar">
+    <div class="container nav-row">
+      <div class="cat-wrap">
+        <button class="cat-menu-btn" onclick="toggleCatMenu(event)">☰ Усі категорії</button>
+        <div id="catDropdown" class="cat-dropdown hidden"></div>
+      </div>
+      <button class="nav-item active" id="navHome" onclick="openCatalog('all')">Усі іграшки</button>
+      <button class="nav-item" id="navConstr" onclick="openCatalog('Конструктори')">Конструктори</button>
+      <button class="nav-item" id="navPlush" onclick="openCatalog('М\'які іграшки')">М'які іграшки</button>
+      <button class="nav-item" id="navDev" onclick="openCatalog('Розвиваючі іграшки')">Розвиваючі</button>
+      <button class="nav-item" id="navCheckout" onclick="openCheckout()">Оформлення замовлення</button>
+    </div>
+  </nav>
+
+  <!-- СТОРІНКА КАТАЛОГУ -->
+  <main class="container" id="catalogPage">
+    <div class="promo-banner">
+      <div class="promo-content">
+        <h1>Яскраві іграшки для щасливого дитинства!</h1>
+        <p>Великий вибір конструкторів, м'яких плюшевих друзів, настільних ігор та розвиваючих наборів з доставкою по всій Україні.</p>
+        <div class="promo-badges">
+          <span>🎁 Безпечні матеріали</span>
+          <span>🚀 Відправка в день замовлення</span>
+          <span>⭐ Приємні ціни без переплат</span>
+        </div>
+      </div>
+      <div class="promo-photo-wrap">
+        <img class="promo-photo" src="https://unsplash.com" alt="Яскраві дитячі іграшки">
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2 id="catalogTitle">Усі іграшки каталогу</h2>
+      <span id="catalogCountInfo" style="color:#7c728a; font-size:14px; font-weight:700;">Завантаження...</span>
+    </div>
+
+    <div id="productsGrid" class="catalog-grid">Завантаження іграшок з бази...</div>
+    <div id="pagination" class="pagination"></div>
+  </main>
+  <!-- ОФОРМЛЕННЯ ЗАМОВЛЕННЯ -->
+  <section class="container checkout-page" id="checkoutPage">
+    <button class="btn-prom" style="width:auto; display:inline-block; margin-bottom:16px; cursor:pointer;" onclick="openCatalog('all')">← Повернутися до каталогу іграшок</button>
+    <h1>Оформлення замовлення</h1>
+
+    <div class="checkout-layout">
+      <div>
+        <div class="box-card">
+          <h3>Іграшки у кошику</h3>
+          <div id="checkoutCartItems"></div>
+        </div>
+
+        <div class="two-cols">
+          <div class="box-card">
+            <h3>Спосіб доставки</h3>
+            <label class="radio-option"><input type="radio" name="delivery" value="Нова Пошта (відділення)" checked onchange="updateDeliveryUI()"><div><strong>Нова Пошта — у відділення</strong><br><small>1–3 дні по Україні</small></div></label>
+            <label class="radio-option"><input type="radio" name="delivery" value="Нова Пошта (поштомат)" onchange="updateDeliveryUI()"><div><strong>Нова Пошта — у поштомат</strong><br><small>Отримання без черг</small></div></label>
+            <label class="radio-option"><input type="radio" name="delivery" value="Нова Пошта (кур'єр)" onchange="updateDeliveryUI()"><div><strong>Кур'єр Нової Пошти</strong><br><small>Доставка за адресою</small></div></label>
+            <label class="radio-option"><input type="radio" name="delivery" value="Укрпошта Експрес" onchange="updateDeliveryUI()"><div><strong>Укрпошта Експрес</strong><br><small>У відділення Укрпошти</small></div></label>
+          </div>
+
+          <div class="box-card">
+            <h3>Спосіб оплати</h3>
+            <label class="radio-option"><input type="radio" name="payment" value="Накладений платіж" checked><div><strong>Оплата при отриманні</strong><br><small>Накладений платіж на пошті</small></div></label>
+            <label class="radio-option"><input type="radio" name="payment" value="Переказ на картку"><div><strong>Переказ на картку / рахунок</strong><br><small>Без комісії пошти</small></div></label>
+          </div>
+        </div>
+
+        <div class="box-card">
+          <h3>Дані отримувача</h3>
+          <div class="form-grid">
+            <div class="field"><label>Ім'я *</label><input type="text" id="custName" placeholder="Введіть ім'я"></div>
+            <div class="field"><label>Прізвище *</label><input type="text" id="custSurname" placeholder="Введіть прізвище"></div>
+            <div class="field full"><label>Телефон *</label><input type="tel" id="custPhone" placeholder="+380..."></div>
+
+            <div class="field full" id="npSmartBlock">
+              <div style="position:relative; margin-bottom:12px;">
+                <label>Місто / Населений пункт *</label>
+                <input type="text" id="npCityInput" placeholder="Почніть вводити назву міста..." autocomplete="off" oninput="searchNpCities(this.value)">
+                <div id="npCityList" class="np-suggestions hidden"></div>
+              </div>
+              <div>
+                <label>Відділення або поштомат Нової Пошти *</label>
+                <select id="npWarehouseSelect" disabled style="width:100%; padding:12px; border:2px solid #f2e2ca; border-radius:14px; background:#fffcf7;">
+                  <option value="">Спочатку оберіть місто зі списку</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field full hidden" id="manualAddressBlock">
+              <label>Адреса доставки (область, місто, вулиця/відділення, індекс) *</label>
+              <input type="text" id="manualAddressInput" placeholder="Вкажіть повну адресу доставки">
+            </div>
+
+            <div class="field full"><label>Коментар до замовлення</label><textarea id="custComment" rows="2" placeholder="Необов'язково (наприклад: пакування у подарунковий пакет)"></textarea></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <h3 style="margin-bottom:16px; font-weight:900;">Разом до сплати</h3>
+        <div class="sum-line"><span>Кількість іграшок:</span><strong id="summaryCount">0 шт.</strong></div>
+        <div class="sum-line sum-total" style="display:flex; justify-content:space-between;"><span>Разом:</span><span id="summaryTotal">0 грн.</span></div>
+        <button class="btn-primary" style="margin-top:16px;" onclick="submitOrder()">Оформити замовлення</button>
+        <p style="font-size:12px; color:#7c728a; margin-top:10px; text-align:center;">Менеджер зв'яжеться з вами протягом 15 хвилин</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- МОДАЛЬНЕ ВІКНО ТОВАРУ -->
+  <div class="modal-bg" id="productModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <button class="close-btn" onclick="closeModal()">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <div><strong style="color:#ffd166;">🧸 Світ Іграшок</strong> — дитячі іграшки та подарунки по всій Україні.</div>
+      <div>© 2026 Світ Іграшок. Усі права захищено.</div>
+    </div>
+  </footer>
+  <script>
+    const SB_URL = 'https://supabase.co';
+    const SB_KEY = 'sb_publishable_y5i18qms-TmekO5dO34fg_v2pRXoy-I';
+    const TABLE_NAME = 'toys_products';
+    const NP_KEY = '2623018a091c2001d242a62300a046f4';
+    const sbClient = window.supabase.createClient(SB_URL, SB_KEY);
+
+    let allProducts = [];
+    let filteredProducts = [];
+    let currentPage = 1;
+    const PER_PAGE = 30;
+    let cart = JSON.parse(localStorage.getItem('svit_toys_cart') || '[]');
+    let selectedCityRef = '';
+
+    async function loadProducts() {
+      const grid = document.getElementById('productsGrid');
+      const { data, error } = await sbClient.from(TABLE_NAME).select('*').order('id', { ascending: false });
+      if (error) {
+        grid.innerHTML = '<p>Помилка завантаження іграшок з бази.</p>';
+        return;
+      }
+      allProducts = data || [];
+      filteredProducts = [...allProducts];
+      buildCategories();
+      renderCatalog();
+      updateCartHeader();
+    }
+
+    function buildCategories() {
+      const defaults = ['Конструктори', "М'які іграшки", 'Розвиваючі іграшки', 'Настільні ігри', 'Транспорт та фігурки', 'Ляльки та набори'];
+      const dbCats = allProducts.map(p => p.category).filter(Boolean);
+      const unique = [...new Set([...defaults, ...dbCats])];
+      const box = document.getElementById('catDropdown');
+      box.innerHTML = `<a href="#" onclick="openCatalog('all'); toggleCatMenu(); return false;">Усі іграшки (${allProducts.length})</a>` +
+        unique.map(c => `<a href="#" onclick="openCatalog('${c.replace(/'/g, "\\'")}'); toggleCatMenu(); return false;">${c}</a>`).join('');
+    }
+
+    function toggleCatMenu(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('catDropdown').classList.toggle('hidden');
+    }
+    document.addEventListener('click', () => document.getElementById('catDropdown').classList.add('hidden'));
+
+    function openCatalog(cat) {
+      document.getElementById('catalogPage').style.display = 'block';
+      document.getElementById('checkoutPage').style.display = 'none';
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      if (cat === 'all') document.getElementById('navHome').classList.add('active');
+      else if (cat === 'Конструктори') document.getElementById('navConstr').classList.add('active');
+      else if (cat === "М'які іграшки") document.getElementById('navPlush').classList.add('active');
+      else if (cat === 'Розвиваючі іграшки') document.getElementById('navDev').classList.add('active');
+
+      currentPage = 1;
+      const titleEl = document.getElementById('catalogTitle');
+      if (cat === 'all') {
+        filteredProducts = [...allProducts];
+        titleEl.textContent = 'Усі іграшки каталогу';
+      } else {
+        filteredProducts = allProducts.filter(p => (p.category || '').toLowerCase().includes(cat.toLowerCase()));
+        titleEl.textContent = cat;
+      }
+      renderCatalog();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function doSearch() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('catalogPage').style.display = 'block';
+      document.getElementById('checkoutPage').style.display = 'none';
+      currentPage = 1;
+      filteredProducts = allProducts.filter(p =>
+        (p.title || '').toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q)
+      );
+      document.getElementById('catalogTitle').textContent = q ? `Пошук: "${q}"` : 'Усі іграшки каталогу';
+      renderCatalog();
+    }
+
+    function getImgs(images) {
+      if (Array.isArray(images) && images.length) return images;
+      if (typeof images === 'string' && images.trim()) return images.split(',').map(s => s.trim()).filter(Boolean);
+      return ['https://unsplash.com'];
+    }
+    function renderCatalog() {
+      const grid = document.getElementById('productsGrid');
+      document.getElementById('catalogCountInfo').textContent = `Знайдено: ${filteredProducts.length} шт.`;
+      if (!filteredProducts.length) {
+        grid.innerHTML = '<p>У цій категорії іграшки ще додаються через адмін-панель.</p>';
+        document.getElementById('pagination').innerHTML = '';
+        return;
+      }
+      const start = (currentPage - 1) * PER_PAGE;
+      const slice = filteredProducts.slice(start, start + PER_PAGE);
+
+      grid.innerHTML = slice.map(p => {
+        const imgs = getImgs(p.images);
+        const promBtn = p.prom_url ? `<a href="${p.prom_url}" target="_blank" rel="noopener" class="btn-prom">Дивитись на Prom.ua</a>` : '';
+        return `
+          <div class="p-card">
+            <img src="${imgs[0]}" alt="${p.title}" class="p-img" onclick="openProductModal(${p.id})">
+            <div class="p-body">
+              <div class="p-cat">${p.category || 'Іграшки'}</div>
+              <div class="p-title" onclick="openProductModal(${p.id})">${p.title}</div>
+              <div class="p-desc">${(p.description || '').slice(0, 85)}${(p.description || '').length > 85 ? '...' : ''}</div>
+              <div class="p-price">${p.price} грн.</div>
+              <button class="btn-primary" onclick="addToCart(${p.id})">У кошик</button>
+              ${promBtn}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const pages = Math.ceil(filteredProducts.length / PER_PAGE);
+      const pag = document.getElementById('pagination');
+      if (pages <= 1) { pag.innerHTML = ''; return; }
+      let html = '';
+      for (let i = 1; i <= pages; i++) {
+        html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+      }
+      pag.innerHTML = html;
+    }
+
+    function goPage(p) {
+      currentPage = p;
+      renderCatalog();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openProductModal(id) {
+      const p = allProducts.find(x => x.id === id);
+      if (!p) return;
+      const imgs = getImgs(p.images);
+      const thumbs = imgs.length > 1
+        ? `<div class="thumb-row">` + imgs.map((src, idx) =>
+            `<img src="${src}" class="${idx === 0 ? 'active' : ''}" onclick="setModalPhoto(this, '${src}')">`
+          ).join('') + `</div>`
+        : '';
+      const promBtn = p.prom_url
+        ? `<a href="${p.prom_url}" target="_blank" rel="noopener" class="btn-prom" style="margin-top:10px;">Купити на Prom.ua</a>`
+        : '';
+
+      document.getElementById('modalBody').innerHTML = `
+        <img id="modalMainImg" src="${imgs[0]}" class="main-photo">
+        ${thumbs}
+        <div class="p-cat">${p.category || ''}</div>
+        <h2 style="color:#2d2638; margin:8px 0; font-weight:900;">${p.title}</h2>
+        <div class="p-price">${p.price} грн.</div>
+        <button class="btn-primary" onclick="addToCart(${p.id}); closeModal();">Додати в кошик</button>
+        ${promBtn}
+        <div style="margin-top:16px; color:#5a5266; font-size:14px; white-space:pre-line; line-height:1.6;">${p.description || 'Опис іграшки уточнюйте у менеджера.'}</div>
+      `;
+      document.getElementById('productModal').style.display = 'flex';
+    }
+
+    function setModalPhoto(el, src) {
+      document.getElementById('modalMainImg').src = src;
+      document.querySelectorAll('.thumb-row img').forEach(i => i.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('productModal').style.display = 'none';
+    }
+
+    function showToast(text, isErr = false) {
+      let el = document.getElementById('siteToast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'siteToast';
+        el.className = 'toast-msg';
+        document.body.appendChild(el);
+      }
+      el.style.background = isErr ? '#dc2626' : '#06b685';
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 3000);
+    }
+
+    function addToCart(id) {
+      const p = allProducts.find(x => x.id === id);
+      if (!p) return;
+      const found = cart.find(x => x.id === id);
+      if (found) found.qty += 1;
+      else cart.push({ id: p.id, title: p.title, price: Number(p.price), qty: 1, img: getImgs(p.images)[0] });
+      saveCart();
+      showToast(`✓ Додано у кошик: ${p.title}`);
+    }
+
+    function saveCart() {
+      localStorage.setItem('svit_toys_cart', JSON.stringify(cart));
+      updateCartHeader();
+    }
+
+    function updateCartHeader() {
+      const count = cart.reduce((s, i) => s + i.qty, 0);
+      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      document.getElementById('headerCartCount').textContent = count;
+      document.getElementById('headerCartTotal').textContent = `${total} грн.`;
+      document.getElementById('summaryCount').textContent = `${count} шт.`;
+      document.getElementById('summaryTotal').textContent = `${total} грн.`;
+    }
+ function openCheckout() {
+      document.getElementById('catalogPage').style.display = 'none';
+      document.getElementById('checkoutPage').style.display = 'block';
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      document.getElementById('navCheckout').classList.add('active');
+      renderCheckoutCart();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCheckoutCart() {
+      const box = document.getElementById('checkoutCartItems');
+      if (!cart.length) {
+        box.innerHTML = '<p style="color:#64748b;">У кошику поки немає товарів.</p>';
+        return;
+      }
+      box.innerHTML = cart.map(item => `
+        <div class="c-row">
+          <img src="${item.img}" class="c-row-img">
+          <div style="flex:1;">
+            <strong style="color:#0f294a;">${item.title}</strong>
+            <div style="color:#64748b; font-size:13px;">${item.price} грн. / шт.</div>
+          </div>
+          <div class="qty-ctrl">
+            <button onclick="changeQty(${item.id}, -1)">-</button>
+            <strong>${item.qty}</strong>
+            <button onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+          <strong style="min-width:80px; text-align:right;">${item.price * item.qty} грн.</strong>
+          <button class="del-btn" onclick="removeItem(${item.id})">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function changeQty(id, d) {
+      const idx = cart.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += d;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      saveCart();
+      renderCheckoutCart();
+    }
+
+    function removeItem(id) {
+      cart = cart.filter(x => x.id !== id);
+      saveCart();
+      renderCheckoutCart();
+    }
+
+    function updateDeliveryUI() {
+      const val = document.querySelector('input[name="delivery"]:checked').value;
+      const isNpBranch = val.includes('відділення') || val.includes('поштомат');
+      document.getElementById('npSmartBlock').classList.toggle('hidden', !isNpBranch);
+      document.getElementById('manualAddressBlock').classList.toggle('hidden', isNpBranch);
+      if (isNpBranch && selectedCityRef) loadNpWarehouses(selectedCityRef);
+    }
+
+        let npTimer = null;
+    function searchNpCities(q) {
+      clearTimeout(npTimer);
+      const list = document.getElementById('npCityList');
+      if (!q || q.trim().length < 2) {
+        list.classList.add('hidden');
+        return;
+      }
+      npTimer = setTimeout(async () => {
+        try {
+          const res = await fetch('/api/np', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              apiKey: NP_KEY,
+              modelName: 'Address',
+              calledMethod: 'searchSettlements',
+              methodProperties: { CityName: q.trim(), Limit: '15', Page: '1' }
+            })
+          });
+          const data = await res.json();
+          const addresses = data.success && data.data && data.data[0] ? data.data[0].Addresses : [];
+          if (!addresses.length) {
+            list.innerHTML = `<div class="np-item" style="color:#64748b;">${data.errors?.[0] || 'Місто не знайдено'}</div>`;
+            list.classList.remove('hidden');
+            return;
+          }
+          list.innerHTML = addresses.map(c =>
+            `<div class="np-item" onclick="selectNpCity('${c.DeliveryCity}', '${c.Present.replace(/'/g, "\\'")}')">${c.Present}</div>`
+          ).join('');
+          list.classList.remove('hidden');
+        } catch (err) {
+          console.error('NP City error:', err);
+        }
+      }, 250);
+    }
+
+    function selectNpCity(ref, name) {
+      selectedCityRef = ref;
+      document.getElementById('npCityInput').value = name;
+      document.getElementById('npCityList').classList.add('hidden');
+      loadNpWarehouses(ref);
+    }
+
+    async function loadNpWarehouses(cityRef) {
+      const sel = document.getElementById('npWarehouseSelect');
+      const val = document.querySelector('input[name="delivery"]:checked').value;
+      const isPostomat = val.includes('поштомат');
+      sel.disabled = true;
+      sel.innerHTML = '<option>Завантаження відділень...</option>';
+
+      try {
+        const res = await fetch('/api/np', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            apiKey: NP_KEY,
+            modelName: 'Address',
+            calledMethod: 'getWarehouses',
+            methodProperties: { CityRef: cityRef }
+          })
+        });
+        const data = await res.json();
+        if (!data.success || !data.data) {
+          sel.innerHTML = '<option>Помилка завантаження</option>';
+          return;
+        }
+
+        const items = data.data.filter(w => {
+          const d = (w.Description || '').toLowerCase();
+          return isPostomat ? d.includes('поштомат') : !d.includes('поштомат');
+        });
+
+        sel.innerHTML = items.length
+          ? items.map(w => `<option value="${w.Description.replace(/"/g, '&quot;')}">${w.Description}</option>`).join('')
+          : '<option value="">Немає доступних відділень/поштоматів</option>';
+        sel.disabled = false;
+      } catch (err) {
+        sel.innerHTML = '<option>Помилка з’єднання з Новою Поштою</option>';
+      }
+    }
+
+    async function submitOrder() {
+      if (!cart.length) return showToast('Додайте товари в кошик!', true);
+      const name = document.getElementById('custName').value.trim();
+      const surname = document.getElementById('custSurname').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const delivery = document.querySelector('input[name="delivery"]:checked').value;
+      const payment = document.querySelector('input[name="payment"]:checked').value;
+      const comment = document.getElementById('custComment').value.trim();
+
+      const isNpBranch = delivery.includes('відділення') || delivery.includes('поштомат');
+      const cityVal = document.getElementById('npCityInput').value.trim();
+      const whVal = document.getElementById('npWarehouseSelect').value;
+      const address = isNpBranch
+        ? (cityVal && whVal ? `${cityVal}, ${whVal}` : '')
+        : document.getElementById('manualAddressInput').value.trim();
+
+      if (!name || !surname || !phone || !address) {
+        return showToast('Заповніть усі обов’язкові поля та оберіть відділення!', true);
+      }
+
+      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      try {
+        const res = await fetch('/api/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customer: { name, surname, phone },
+            delivery, address, payment, comment, items: cart, total
+          })
+        });
+        if (!res.ok) throw new Error('Error');
+        showToast('✓ Дякуємо! Замовлення прийнято, менеджер скоро зв’яжеться з вами.');
+        cart = [];
+        saveCart();
+        openCatalog('all');
+      } catch (e) {
+        showToast('Помилка відправки. Зателефонуйте нам: +38 (095) 974-46-16', true);
+      }
+    }
+
+    loadProducts();
+  </script>
+</body>
+</html>
