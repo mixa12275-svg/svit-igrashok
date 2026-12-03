@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Світ Іграшок — інтернет-магазин дитячих іграшок</title>
   <link rel="stylesheet" href="style.css">
-  <script src="https://jsdelivr.net"></script>
   <style>
     .hidden { display: none !important; }
     .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 28px; flex-wrap: wrap; }
@@ -175,7 +174,6 @@
     const SB_KEY = 'sb_publishable_y5i18qms-TmekO5dO34fg_v2pRXoy-I';
     const TABLE_NAME = 'toys_products';
     const NP_KEY = '2623018a091c2001d242a62300a046f4';
-    const sbClient = window.supabase.createClient(SB_URL, SB_KEY);
 
     let allProducts = [];
     let filteredProducts = [];
@@ -186,19 +184,22 @@
 
     async function loadProducts() {
       const grid = document.getElementById('productsGrid');
-      const { data, error } = await sbClient.from(TABLE_NAME).select('*').order('id', { ascending: false });
-      if (error) {
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/${TABLE_NAME}?select=*&order=id.desc`, {
+          headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+        });
+        if (!res.ok) throw new Error('DB error');
+        allProducts = await res.json();
+        filteredProducts = [...allProducts];
+        buildCategories();
+        renderCatalog();
+        updateCartHeader();
+      } catch (e) {
         grid.innerHTML = '<p>Помилка завантаження іграшок з бази.</p>';
-        return;
       }
-      allProducts = data || [];
-      filteredProducts = [...allProducts];
-      buildCategories();
-      renderCatalog();
-      updateCartHeader();
     }
 
-        function buildCategories() {
+    function buildCategories() {
       const defaults = ['Конструктори', "М'які іграшки", 'Розвиваючі іграшки', 'Настільні ігри', 'Транспорт та фігурки', 'Ляльки та набори'];
       const dbCats = allProducts.map(p => p.category).filter(Boolean);
       const unique = [...new Set([...defaults, ...dbCats])];
@@ -210,10 +211,10 @@
     function openCatalog(cat) {
       document.getElementById('catalogPage').style.display = 'block';
       document.getElementById('checkoutPage').style.display = 'none';
+      const firstWord = cat === 'all' ? 'Усі' : cat.split(' ')[0];
       document.querySelectorAll('.cat-pill, .side-cat-btn').forEach(b => {
         b.classList.remove('active');
-       if ((cat === 'all' && b.textContent.includes('Усі')) || b.textContent.includes(cat.split(' ')[0]))
-        }
+        if (b.textContent.includes(firstWord)) b.classList.add('active');
       });
 
       currentPage = 1;
