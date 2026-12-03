@@ -198,29 +198,24 @@
       updateCartHeader();
     }
 
-    function buildCategories() {
+        function buildCategories() {
       const defaults = ['Конструктори', "М'які іграшки", 'Розвиваючі іграшки', 'Настільні ігри', 'Транспорт та фігурки', 'Ляльки та набори'];
       const dbCats = allProducts.map(p => p.category).filter(Boolean);
       const unique = [...new Set([...defaults, ...dbCats])];
       const box = document.getElementById('catDropdown');
-      box.innerHTML = `<a href="#" onclick="openCatalog('all'); toggleCatMenu(); return false;">Усі іграшки (${allProducts.length})</a>` +
-        unique.map(c => `<a href="#" onclick="openCatalog('${c.replace(/'/g, "\\'")}'); toggleCatMenu(); return false;">${c}</a>`).join('');
+      box.innerHTML = `<button class="side-cat-btn active" onclick="openCatalog('all')">✨ Усі іграшки (${allProducts.length})</button>` +
+        unique.map(c => `<button class="side-cat-btn" onclick="openCatalog('${c.replace(/'/g, "\\'")}')">${c}</button>`).join('');
     }
-
-    function toggleCatMenu(e) {
-      if (e) e.stopPropagation();
-      document.getElementById('catDropdown').classList.toggle('hidden');
-    }
-    document.addEventListener('click', () => document.getElementById('catDropdown').classList.add('hidden'));
 
     function openCatalog(cat) {
       document.getElementById('catalogPage').style.display = 'block';
       document.getElementById('checkoutPage').style.display = 'none';
-      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-      if (cat === 'all') document.getElementById('navHome').classList.add('active');
-      else if (cat === 'Конструктори') document.getElementById('navConstr').classList.add('active');
-      else if (cat === "М'які іграшки") document.getElementById('navPlush').classList.add('active');
-      else if (cat === 'Розвиваючі іграшки') document.getElementById('navDev').classList.add('active');
+      document.querySelectorAll('.cat-pill, .side-cat-btn').forEach(b => {
+        b.classList.remove('active');
+        if ((cat === 'all' && b.textContent.includes('Усі')) || b.textContent.includes(cat)) {
+          b.classList.add('active');
+        }
+      });
 
       currentPage = 1;
       const titleEl = document.getElementById('catalogTitle');
@@ -234,7 +229,6 @@
       renderCatalog();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-
     function doSearch() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       document.getElementById('catalogPage').style.display = 'block';
