@@ -1,1 +1,319 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Адмін-панель — Світ Іграшок</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #fffdf7; margin: 0; padding: 20px; color: #2d2638; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .card { background: #fff; padding: 24px; border-radius: 20px; box-shadow: 0 6px 24px rgba(255, 107, 74, 0.08); margin-bottom: 24px; border: 1px solid #f6ead8; }
+    h1, h2 { margin-top: 0; font-size: 20px; color: #2d2638; }
+    label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #eadbc8; border-radius: 12px; font-size: 15px; box-sizing: border-box; background: #fffcf7; }
+    input:focus, textarea:focus { outline: none; border-color: #ff6b4a; background: #fff; }
+    button { background: #ff6b4a; color: #fff; border: none; padding: 12px 20px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 12px; transition: transform .15s, background .15s; }
+    button:hover { background: #f25835; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-green { background: #06b685; }
+    .btn-green:hover { background: #059c72; }
+    .btn-dark { background: #4a4058; }
+    .btn-dark:hover { background: #362e42; }
+    .btn-del { background: #ef4444; padding: 7px 13px; font-size: 13px; margin: 0; }
+    .btn-edit { background: #f59e0b; padding: 7px 13px; font-size: 13px; margin: 0; }
+    .item { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #f4eadc; padding: 12px 0; }
+    .item img { width: 62px; height: 62px; object-fit: cover; border-radius: 12px; background: #fdf6ec; }
+    .item-info { flex: 1; }
+    #toast { position: fixed; bottom: 20px; right: 20px; background: #2d2638; color: #fff; padding: 14px 20px; border-radius: 14px; display: none; z-index: 999; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,.15); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loginBox" class="card">
+    <h1>🧸 Вхід в панель керування «Світ Іграшок»</h1>
+    <label>Пароль</label>
+    <input type="password" id="passInput" placeholder="Введіть пароль" onkeyup="if(event.key==='Enter') checkPass()">
+    <button onclick="checkPass()">Увійти</button>
+  </div>
+
+  <div id="adminApp" style="display:none;">
+    <div class="card" style="border: 2px dashed #06b685;">
+      <h2>📦 Імпорт та експорт іграшок (CSV)</h2>
+      <p style="font-size:14px; color:#5a5266; margin:0 0 10px;">Оберіть файл .csv з Prom.ua або таблиці для масового завантаження чи експортуйте базу іграшок у один клік.</p>
+      <input type="file" id="csvFile" accept=".csv">
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button id="csvBtn" class="btn-green" onclick="importPromCsv()">Завантажити базу з файлу Prom.ua</button>
+        <button id="exportBtn" class="btn-dark" onclick="exportToCsv()">⬇️ Експортувати базу в CSV</button>
+      </div>
+      <div id="csvStatus" style="margin-top:10px; font-size:14px; font-weight:600; color:#059c72;"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">🎁 Додати одну іграшку вручну</h2>
+      <input type="hidden" id="editId">
+      <label>Категорія</label>
+      <input type="text" id="pCat" list="catOptions" placeholder="Оберіть зі списку або впишіть нову">
+      <datalist id="catOptions">
+        <option value="Конструктори">
+        <option value="М'які іграшки">
+        <option value="Розвиваючі іграшки">
+        <option value="Настільні ігри">
+        <option value="Транспорт та фігурки">
+        <option value="Ляльки та набори">
+      </datalist>
+      <label>Назва іграшки</label>
+      <input type="text" id="pTitle" placeholder="Наприклад: М'який ведмедик Плюш 60 см">
+      <label>Ціна (грн)</label>
+      <input type="number" id="pPrice" placeholder="550">
+      <label>Опис та характеристики (вік, матеріал, розмір)</label>
+      <textarea id="pDesc" rows="4" placeholder="Вік: 3+, гіпоалергенний плюш, висота 60 см..."></textarea>
+      <label>Фотографії іграшки</label>
+      <input type="file" id="pFiles" accept="image/*" multiple>
+      <input type="hidden" id="pExistingImgs">
+      <label>Посилання на Prom.ua / постачальника (необов'язково)</label>
+      <input type="text" id="pProm" placeholder="https://...">
+      <button id="saveBtn" onclick="saveProduct()">Зберегти іграшку</button>
+      <button id="cancelBtn" onclick="resetForm()" style="display:none; background:#6b7280; margin-left:8px;">Скасувати</button>
+    </div>
+
+    <div class="card">
+      <h2>Список іграшок на сайті (<span id="count">0</span>)</h2>
+      <div id="list">Завантаження...</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script>
+  const SB_URL = 'https://supabase.co';
+  const SB_KEY = 'sb_publishable_y5i18qms-TmekO5dO34fg_v2pRXoy-I';
+  const TABLE_NAME = 'toys_products';
+  const HEADERS = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+  let allProducts = [];
+
+  function notify(msg, isErr) {
+    const t = document.getElementById('toast');
+    t.style.background = isErr ? '#dc2626' : '#059c72';
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 4000);
+  }
+
+  function checkPass() {
+    if (document.getElementById('passInput').value === 'J1609') {
+      sessionStorage.setItem('st_toys_admin', '1');
+      openAdmin();
+    } else {
+      notify('Невірний пароль', true);
+    }
+  }
+
+  function openAdmin() {
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('adminApp').style.display = 'block';
+    loadList();
+  }
+
+  if (sessionStorage.getItem('st_toys_admin') === '1') openAdmin();
+
+  function parseCsv(text) {
+    const firstLine = text.split(/\r?\n/)[0] || '';
+    const sep = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+    const rows = [[]]; let row = []; let cell = ''; let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i], next = text[i + 1];
+      if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+      else if (ch === '"') { inQuotes = !inQuotes; }
+      else if (ch === sep && !inQuotes) { row.push(cell); cell = ''; }
+      else if ((ch === '\n' || (ch === '\r' && next === '\n')) && !inQuotes) {
+        if (ch === '\r') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else { cell += ch; }
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  function mapPromCategory(raw) {
+    const s = (raw || '').toLowerCase();
+    if (s.includes('конструктор') || s.includes('lego')) return 'Конструктори';
+    if (s.includes('м\'як') || s.includes('мяк') || s.includes('плюш')) return "М'які іграшки";
+    if (s.includes('розвива') || s.includes('сортер') || s.includes('пазл')) return 'Розвиваючі іграшки';
+    if (s.includes('настільн') || s.includes('ігри') || s.includes('игра')) return 'Настільні ігри';
+    if (s.includes('машин') || s.includes('транспорт') || s.includes('фігурк')) return 'Транспорт та фігурки';
+    if (s.includes('ляльк') || s.includes('кукл')) return 'Ляльки та набори';
+    return raw ? raw.trim() : 'Розвиваючі іграшки';
+  }
+
+  function cleanHtml(html) {
+    const div = document.createElement('div');
+    div.innerHTML = (html || '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<iframe[\s\S]*?<\/iframe>/gi, '');
+    return div.textContent.replace(/\s+/g, ' ').trim().slice(0, 1200);
+  }
+
+  async function importPromCsv() {
+    const file = document.getElementById('csvFile').files[0];
+    if (!file) return notify('Спочатку виберіть CSV-файл!', true);
+    const btn = document.getElementById('csvBtn');
+    const st = document.getElementById('csvStatus');
+    btn.disabled = true; st.style.color = '#d97706'; st.textContent = 'Читання файлу...';
+
+    try {
+      const buf = await file.arrayBuffer();
+      let text = new TextDecoder('utf-8').decode(buf);
+      if (!text.includes('Назва') && !text.includes('Ціна') && !text.includes('Код')) {
+        text = new TextDecoder('windows-1251').decode(buf);
+      }
+      const rows = parseCsv(text);
+      const head = (rows[0] || []).map(h => h.replace(/^\uFEFF/, '').trim());
+      const idx = name => head.findIndex(h => h.toLowerCase() === name.toLowerCase());
+
+      const iTitleUkr = idx('Назва_позиції_укр'), iTitleRu = idx('Назва_позиції');
+      const iPrice = idx('Ціна'), iDescUkr = idx('Опис_укр'), iDescRu = idx('Опис');
+      const iImgs = idx('Посилання_зображення'), iCat = idx('Назва_групи'), iUrl = idx('Продукт_на_сайті');
+
+      if (iTitleUkr === -1 && iTitleRu === -1) {
+        throw new Error('Не знайдено колонку Назва_позиції. Знайдені колонки: ' + head.slice(0, 8).join(', '));
+      }
+
+      const items = [];
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r.length < 4) continue;
+        const title = (r[iTitleUkr] || r[iTitleRu] || '').trim();
+        const price = parseFloat((r[iPrice] || '0').replace(/\s/g, '').replace(',', '.')) || 0;
+        if (!title) continue;
+        items.push({
+          category: mapPromCategory(r[iCat]), title, price,
+          description: cleanHtml(r[iDescUkr] || r[iDescRu]),
+          images: (r[iImgs] || '').trim(), prom_url: (r[iUrl] || '').trim()
+        });
+      }
+
+      if (!items.length) throw new Error('У файлі не знайдено товарів.');
+
+      for (let i = 0; i < items.length; i += 50) {
+        const res = await fetch(`${SB_URL}/rest/v1/${TABLE_NAME}`, {
+          method: 'POST', headers: HEADERS, body: JSON.stringify(items.slice(i, i + 50))
+        });
+        if (!res.ok) throw new Error(`Помилка бази (${res.status}): ${await res.text()}`);
+        st.textContent = `Завантажено ${Math.min(i + 50, items.length)} з ${items.length}...`;
+      }
+      st.style.color = '#059c72';
+      st.textContent = `✅ Готово! Додано ${items.length} іграшок.`;
+      notify(`Імпортовано ${items.length} товарів!`);
+      loadList();
+    } catch (e) {
+      st.style.color = '#dc2626';
+      st.textContent = '❌ ' + e.message;
+      notify('Помилка імпорту CSV', true);
+    } finally { btn.disabled = false; }
+  }
+  async function exportToCsv() {
+    const btn = document.getElementById('exportBtn');
+    btn.disabled = true;
+    try {
+      const res = await fetch(`${SB_URL}/rest/v1/${TABLE_NAME}?select=*&order=id.desc`, { headers: HEADERS });
+      const data = await res.json();
+      if (!data.length) return notify('База порожня, нічого експортувати', true);
+
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const header = ['id', 'category', 'title', 'price', 'description', 'images', 'prom_url'].join(';');
+      const lines = data.map(p => [p.id, p.category, p.title, p.price, p.description, p.images, p.prom_url].map(esc).join(';'));
+      const csvContent = '\uFEFF' + [header, ...lines].join('\r\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `svit-igrashok-export-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      notify(`Експортовано ${data.length} товарів!`);
+    } catch (e) {
+      notify('Помилка експорту', true);
+    } finally { btn.disabled = false; }
+  }
+
+  async function loadList() {
+    const res = await fetch(`${SB_URL}/rest/v1/${TABLE_NAME}?select=id,category,title,price,images&order=id.desc&limit=200`, { headers: HEADERS });
+    allProducts = await res.json();
+    document.getElementById('count').textContent = allProducts.length + (allProducts.length === 200 ? '+' : '');
+    document.getElementById('list').innerHTML = allProducts.map(p => {
+      const img = (p.images || '').split(',')[0] || '';
+      return `<div class="item">
+        <img src="${img}" onerror="this.style.visibility='hidden'">
+        <div class="item-info"><strong>${p.title}</strong><br><small>${p.category} • <b>${p.price} грн</b></small></div>
+        <button class="btn-edit" onclick="editItem(${p.id})">Змінити</button>
+        <button class="btn-del" onclick="delItem(${p.id})">Видалити</button>
+      </div>`;
+    }).join('') || 'Іграшок поки немає';
+  }
+
+  async function uploadFiles(files) {
+    const urls = [];
+    for (const file of files) {
+      const cleanName = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+      const res = await fetch(`${SB_URL}/storage/v1/object/photos/${cleanName}`, {
+        method: 'POST', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': file.type }, body: file
+      });
+      if (res.ok) urls.push(`${SB_URL}/storage/v1/object/public/photos/${cleanName}`);
+    }
+    return urls;
+  }
+
+  async function saveProduct() {
+    const title = document.getElementById('pTitle').value.trim();
+    const price = Number(document.getElementById('pPrice').value);
+    const category = document.getElementById('pCat').value.trim() || 'Розвиваючі іграшки';
+    if (!title || !price) return notify('Вкажіть назву та ціну іграшки', true);
+
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true; btn.textContent = 'Збереження...';
+    try {
+      const files = document.getElementById('pFiles').files;
+      let imgs = document.getElementById('pExistingImgs').value;
+      if (files.length > 0) {
+        const uploaded = await uploadFiles(files);
+        if (uploaded.length) imgs = uploaded.join(',');
+      }
+      const body = { category, title, price, description: document.getElementById('pDesc').value.trim(), images: imgs, prom_url: document.getElementById('pProm').value.trim() };
+      const id = document.getElementById('editId').value;
+      const url = id ? `${SB_URL}/rest/v1/${TABLE_NAME}?id=eq.${id}` : `${SB_URL}/rest/v1/${TABLE_NAME}`;
+      const res = await fetch(url, { method: id ? 'PATCH' : 'POST', headers: HEADERS, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error(await res.text());
+      notify(id ? 'Іграшку оновлено!' : 'Іграшку додано на сайт!');
+      resetForm(); loadList();
+    } catch (e) { notify('Помилка: ' + e.message, true); }
+    finally { btn.disabled = false; btn.textContent = 'Зберегти іграшку'; }
+  }
+
+  async function editItem(id) {
+    const res = await fetch(`${SB_URL}/rest/v1/${TABLE_NAME}?id=eq.${id}&select=*`, { headers: HEADERS });
+    const p = (await res.json())[0];
+    if (!p) return;
+    document.getElementById('editId').value = p.id;
+    document.getElementById('pCat').value = p.category;
+    document.getElementById('pTitle').value = p.title;
+    document.getElementById('pPrice').value = p.price;
+    document.getElementById('pDesc').value = p.description || '';
+    document.getElementById('pExistingImgs').value = p.images || '';
+    document.getElementById('pProm').value = p.prom_url || '';
+    document.getElementById('formTitle').textContent = 'Редагування іграшки';
+    document.getElementById('cancelBtn').style.display = 'inline-block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetForm() {
+    ['editId', 'pCat', 'pTitle', 'pPrice', 'pDesc', 'pFiles', 'pExistingImgs', 'pProm'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('formTitle').textContent = '🎁 Додати одну іграшку вручну';
+    document.getElementById('cancelBtn').style.display = 'none';
+  }
+
+  async function delItem(id) {
+    if (!confirm('Видалити цю іграшку?')) return;
+    await fetch(`${SB_URL}/rest/v1/${TABLE_NAME}?id=eq.${id}`, { method: 'DELETE', headers: HEADERS });
+    notify('Іграшку видалено'); loadList();
+  }
+</script>
+</body>
+</html>
 
